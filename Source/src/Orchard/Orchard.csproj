@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- WinForms keeps the tray icon and its menu; the settings window is WPF. -->
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Orchard</RootNamespace>
+    <AssemblyName>Orchard</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\orchard.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <Description>Orchard: free Apple Magic Keyboard, Trackpad and Mouse support for Windows.</Description>
+    <!-- Native interop uses DllImport for readability; the source-generated form is not required here. -->
+    <NoWarn>$(NoWarn);SYSLIB1054;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <!-- Release: single self-contained exe. dotnet publish src/Orchard -c Release -r win-x64 -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Not compressed: a compressed exe unpacks .NET and WPF into memory at every start (206 MB in use while idle, against
+         77 MB) and starts at half the speed. The zip and the installer compress it anyway, so the download grows little.
+         ReadyToRun: compiled ahead of time, so less is compiled while Orchard starts and while Settings opens.
+         Measured with .github/workflows/app-speed.yml. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType>embedded</DebugType>
+    <!-- Never true: WPF bindings need real cultures. With InvariantGlobalization, 0.3.0 and 0.3.1 crashed with
+         "Cannot find non-neutral culture related to 'en-us'" on the first drop-down or button hover.
+         UI/WpfCulture.cs falls back if a culture still cannot be created; tests/Orchard.Tests checks both. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orchard.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\orchard.ico" LogicalName="Orchard.Assets.orchard.ico" />
+    <EmbeddedResource Include="Assets\tray-light.ico" LogicalName="Orchard.Assets.tray-light.ico" />
+    <EmbeddedResource Include="Assets\tray-dark.ico" LogicalName="Orchard.Assets.tray-dark.ico" />
+    <!-- Trackpad driver installer scripts (they download the GPL-2.0 driver at install time; the driver is never bundled). -->
+    <EmbeddedResource Include="..\..\drivers\trackpad\Install-OrchardTrackpadDriver.ps1" LogicalName="Orchard.Drivers.Trackpad.Install-OrchardTrackpadDriver.ps1" />
+    <EmbeddedResource Include="..\..\drivers\trackpad\Uninstall-OrchardTrackpadDriver.ps1" LogicalName="Orchard.Drivers.Trackpad.Uninstall-OrchardTrackpadDriver.ps1" />
+    <EmbeddedResource Include="..\..\drivers\trackpad\driver-pins.json" LogicalName="Orchard.Drivers.Trackpad.driver-pins.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Allo Round by Josh Puckett (SIL Open Font License 1.1, see Assets\Fonts\LICENSE-Allo-OFL.txt), the same font as the website.
+         Static Regular, Medium and SemiBold TrueType files made from the site's variable woff2 files (latin, latin-ext and cyrillic merged). -->
+    <Resource Include="Assets\Fonts\AlloRound-Regular.ttf" />
+    <Resource Include="Assets\Fonts\AlloRound-Medium.ttf" />
+    <Resource Include="Assets\Fonts\AlloRound-SemiBold.ttf" />
+    <None Include="Assets\Fonts\LICENSE-Allo-OFL.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UseWPF drops System.IO from the implicit usings; the platform code relies on it. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Orchard.Core\Orchard.Core.csproj" />
+  </ItemGroup>
+
+</Project>
